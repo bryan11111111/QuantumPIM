@@ -355,6 +355,7 @@ void Rank::readSb(BusPacket* packet)
 
 void Rank::writeSb(BusPacket* packet)
 {
+    // write to a single bank?
     if (DEBUG_CMD_TRACE)
     {
         if (packet->row == config.PIM_REG_RA || pimRank->isReservedRA(packet->row))
@@ -373,6 +374,9 @@ void Rank::writeSb(BusPacket* packet)
 #endif
 }
 
+// this function executes a packet containing pim operation
+// sb - single bank
+// hab - 
 void Rank::sendToBank(BusPacket* packet)
 {
     switch (packet->busPacketType)

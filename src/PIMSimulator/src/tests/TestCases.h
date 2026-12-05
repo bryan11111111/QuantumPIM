@@ -22,6 +22,7 @@
 #include "Burst.h"
 #include "FP16.h"
 #include "gtest/gtest.h"
+#include "KernelAddrGen.h"
 #include "tests/PIMKernel.h"
 
 using namespace DRAMSim;
@@ -196,6 +197,34 @@ class DataDim
 
                 return;
             }
+            case KernelType::HMD:
+            {
+                string output_dim_str = to_string(output_dim_);
+
+                string in_out_dim_str = output_dim_str + "x" + input_dim_str;
+
+                if (batch_size_ > 1)
+                {
+                    string batch_size_str = to_string(batch_size_);
+                    string batch_in_out_dim_str = batch_size_str + "_" + in_out_dim_str;
+                    input_npbst_.loadFp16("data/hmd/hmd_input_batch_" + batch_in_out_dim_str +
+                                          ".npy");
+                    output_npbst_.loadFp16("data/hmd/hmd_output_batch_" + batch_in_out_dim_str +
+                                           ".npy");
+                }
+                else
+                {
+                    input_npbst_.loadFp16("data/hmd/hmd_input_" + in_out_dim_str + ".npy");
+                    output_npbst_.loadFp16("data/hmd/hmd_output_" + in_out_dim_str + ".npy");
+                }
+
+                // output_dim_ = weight_npbst_.bShape[0];
+                output_dim_ = bShape1ToDim(output_npbst_.bShape[1]);
+                input_dim_ = bShape1ToDim(input_npbst_.bShape[1]);
+                batch_size_ = input_npbst_.bShape[0];
+
+                return;
+            }
             case KernelType::MUL:
             {
                 input_npbst_.loadFp16("data/mul/eltmul_input0_" + input_dim_str + ".npy");
@@ -254,6 +283,7 @@ class DataDim
             case KernelType::ADD:
             case KernelType::MUL:
             case KernelType::RELU:
+            case KernelType::HMD:
             {
                 input_npbst_.shape.push_back(batch_size_);
                 input_npbst_.shape.push_back(input_dim_);
@@ -336,6 +366,7 @@ class DataDim
         {
             case KernelType::GEMV:
             case KernelType::GEMVTREE:
+            case KernelType::HMD:
             {
                 cout << "  Weight data dimension : " << output_dim_ << "x" << input_dim_ << endl;
                 if (batch_size_ > 1)

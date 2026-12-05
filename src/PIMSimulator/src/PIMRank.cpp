@@ -75,6 +75,7 @@ void PIMRank::controlPIM(BusPacket* packet)
             PRINTC(RED, OUTLOG_CH_RA("GRF_A_ZEROIZE"));
         }
         BurstType burst_zero;
+        // clera the grf A's of pimblocks
         for (int pb = 0; pb < config.NUM_PIM_BLOCKS; pb++)
         {
             for (int i = 0; i < 8; i++) pimBlocks[pb].grfA[i] = burst_zero;
@@ -88,11 +89,14 @@ void PIMRank::controlPIM(BusPacket* packet)
             PRINTC(RED, OUTLOG_CH_RA("GRF_B_ZEROIZE"));
         }
         BurstType burst_zero;
+        // zero all grf b's
         for (int pb = 0; pb < config.NUM_PIM_BLOCKS; pb++)
         {
             for (int i = 0; i < 8; i++) pimBlocks[pb].grfB[i] = burst_zero;
         }
     }
+
+
     pimOpMode_ = packet->data->u8Data_[0] & 1;
     toggleEvenBank_ = !(packet->data->u8Data_[16] & 1);
     toggleOddBank_ = !(packet->data->u8Data_[16] & 2);
@@ -227,10 +231,19 @@ void PIMRank::writeHab(BusPacket* packet)
     }
 }
 
+// Register files including CRF (for command), GRF (for vector value), SRF (for scalar value) (taken from readme.md)
+
+// read data from vector register A
+// 'is_auto' presumably is to automatically determine index of grf, which is the first 3 bits of the packet's column
+// grf is a vector register, with 8 different indices (0-7). (perhaps 2x4, 4x2, 1x8, 8x1. seems like 1x8)
+// 000 001 010 011 100 101 110 111, 2 registers grfA grfB and they store
+
 void PIMRank::readOpd(int pb, BurstType& bst, PIMOpdType type, BusPacket* packet, int idx,
                       bool is_auto, bool is_mac)
 {
     idx = getGrfIdx(idx);
+
+    // read the opd, and operate onthe burst as needed
 
     switch (type)
     {
@@ -243,8 +256,13 @@ void PIMRank::readOpd(int pb, BurstType& bst, PIMOpdType type, BusPacket* packet
         case PIMOpdType::EVEN_BANK:
             if (packet->bank % 2 != 0)
                 PRINT("Warning, CRF bank coding and bank id from packet are inconsistent");
+
+            // read data from the bank into the packet
             rank->banks[pb * 2].read(packet);  // basically read from bank.
+
+            // read data from packet into burst
             bst = *(packet->data);
+
             return;
         case PIMOpdType::ODD_BANK:
             if (packet->bank % 2 == 0)
@@ -253,6 +271,8 @@ void PIMRank::readOpd(int pb, BurstType& bst, PIMOpdType type, BusPacket* packet
             bst = *(packet->data);
             return;
         case PIMOpdType::GRF_A:
+            
+            
             bst = pimBlocks[pb].grfA[(is_auto) ? getGrfIdx(packet->column) : idx];
             return;
         case PIMOpdType::GRF_B:
@@ -262,15 +282,18 @@ void PIMRank::readOpd(int pb, BurstType& bst, PIMOpdType type, BusPacket* packet
             else
                 bst = pimBlocks[pb].grfB[idx];
             return;
+
+        // setting the burst to the respecitve scalar register
         case PIMOpdType::SRF_M:
-            bst.set(pimBlocks[pb].srf.fp16Data_[idx]);
+            bst.set(pimBlocks[pb].srf.fp16Data_[idx]); // (idx: 0-7)
             return;
         case PIMOpdType::SRF_A:
-            bst.set(pimBlocks[pb].srf.fp16Data_[idx + 8]);
+            bst.set(pimBlocks[pb].srf.fp16Data_[idx + 8]); // (idx: 8-15). values 8-15 are the way to ref srf a
             return;
     }
 }
 
+// same thing as writeOpd except we're setting a given 'output mode' to the burst argument
 void PIMRank::writeOpd(int pb, BurstType& bst, PIMOpdType type, BusPacket* packet, int idx,
                        bool is_auto, bool is_mac)
 {
@@ -311,15 +334,19 @@ void PIMRank::writeOpd(int pb, BurstType& bst, PIMOpdType type, BusPacket* packe
             else
                 pimBlocks[pb].grfB[idx] = bst;
             return;
+
+        // there is only one srf, so copy the whole buffer 
         case PIMOpdType::SRF_M:
-            pimBlocks[pb].srf = bst;
-            return;
         case PIMOpdType::SRF_A:
             pimBlocks[pb].srf = bst;
             return;
     }
 }
 
+// the following two functions shouldve been explained more clearly
+
+// this function iterates over all the pim instructions and also does all the program counter stuffs
+// literlaly an interpreter
 void PIMRank::doPIM(BusPacket* packet)
 {
     PIMCmd cCmd;
@@ -414,6 +441,7 @@ void PIMRank::doPIM(BusPacket* packet)
     } while (cCmd.type_ == PIMCmdType::JUMP);
 }
 
+// this funtcion executes a single pim operation
 void PIMRank::doPIMBlock(BusPacket* packet, PIMCmd cCmd, int pimblock_id)
 {
     if (cCmd.type_ == PIMCmdType::FILL || cCmd.type_ == PIMCmdType::MOV)
@@ -444,7 +472,7 @@ void PIMRank::doPIMBlock(BusPacket* packet, PIMCmd cCmd, int pimblock_id)
             // dstBst = src0Bst * src1Bst;
             pimBlocks[pimblock_id].mul(dstBst, src0Bst, src1Bst);
 
-        writeOpd(pimblock_id, dstBst, cCmd.dst_, packet, cCmd.dstIdx_, cCmd.isAuto_, false);
+        writeOpd(pimblock_id, dstBst, PIMOpdType::GRF_A, packet, cCmd.dstIdx_, cCmd.isAuto_, false);
     }
     else if (cCmd.type_ == PIMCmdType::MAC || cCmd.type_ == PIMCmdType::MAD)
     {
@@ -470,6 +498,25 @@ void PIMRank::doPIMBlock(BusPacket* packet, PIMCmd cCmd, int pimblock_id)
         }
 
         writeOpd(pimblock_id, dstBst, cCmd.dst_, packet, cCmd.dstIdx_, cCmd.isAuto_, is_mac);
+    }
+    else if (cCmd.type_ == PIMCmdType::HMD) { // hadamard gate
+        // adjacent to ADD | MUL case
+
+        // first define the empty burst in which we will operate on
+        BurstType src0Bst;
+        BurstType src1Bst;
+
+        // read the target sources into the bursts
+        readOpd(pimblock_id, src0Bst, cCmd.src0_, packet, cCmd.src0Idx_, cCmd.isAuto_, false);
+        readOpd(pimblock_id, src1Bst, cCmd.src1_, packet, cCmd.src1Idx_, cCmd.isAuto_, false);
+
+        // do the hmd operation
+        pimBlocks[pimblock_id].hmd(src0Bst, src1Bst);
+
+        // write the output of this operation into the grf registers
+        // we need two destinations because of the two outputs
+        writeOpd(pimblock_id, src0Bst, PIMOpdType::GRF_A, packet, cCmd.dstIdx_, cCmd.isAuto_, false);
+        writeOpd(pimblock_id, src1Bst, PIMOpdType::GRF_B, packet, cCmd.dstIdx_, cCmd.isAuto_, false);
     }
     else if (cCmd.type_ == PIMCmdType::NOP && packet->busPacketType == WRITE)
     {

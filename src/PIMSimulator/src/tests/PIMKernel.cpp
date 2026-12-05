@@ -88,6 +88,7 @@ void PIMKernel::parkOut()
 void PIMKernel::addTransactionAll(bool is_write, int bg_idx, int bank_idx, int row, int col,
                                   const string tag, BurstType* bst, bool use_barrier, int num_loop)
 {
+    // for every pim channel and rank
     for (int& ch_idx : pim_chans_)
         for (int& ra_idx : pim_ranks_)
         {
@@ -473,7 +474,7 @@ void PIMKernel::computeGemv(NumpyBurstType* data, int num_input_tiles, int num_o
             // input upload to GRF
             for (int gidx = 0; gidx < num_grfA_; gidx++)
             {
-                string str = "WRIO_TO_GRF_";
+                string str = "WRIO_TO_GRF_";gv  
                 uint64_t addr =
                     pim_addr_mgr_->addrGen(ch_idx, ra_idx, 0, 1, pim_reg_ra_, 0x8 + gidx);
                 int input_idx =
@@ -537,6 +538,8 @@ void PIMKernel::executeEltwise(int dim, pimBankType pb_type, KernelType ktype, i
         computeAddOrMul(num_tile, input0_row, result_row, input1_row);
     else if (ktype == KernelType::RELU)
         computeRelu(num_tile, input0_row, result_row);
+    else if (ktype == KernelType::HMD)
+        // computeHadamard(num_tile, input0_row, result_row, input1_row);
     /*
        else if (ktype == KernelType::BN)
        computeBn(num_tile, input0_row, result_row);
@@ -557,6 +560,23 @@ void PIMKernel::computeAddOrMul(int num_tile, int input0_row, int result_row, in
             addTransactionAll(false, 0, b, input0_row, c, "BANK_TO_GRF_", &null_bst_, true,
                               num_grf_);
             addTransactionAll(false, 0, b, input1_row, c, "ADD", &null_bst_, true, num_grf_);
+            addTransactionAll(true, 0, b, result_row, c, "GRF_TO_BANK", &null_bst_, true, num_grf_);
+        }
+    }
+}
+
+void PIMKernel::computeHadamard(int num_tile, int input0_row, int result_row, int input1_row)
+{
+    for (int i = 0; i < num_tile; i++)
+    {
+        int c = num_grf_ * i;
+        for (int b = 0; b < 2; b++)  // for even/odd banks, respectively
+        {
+            // ::addTransactionAll(bool is_write, int bg_idx, int bank_idx, int row, int col,
+            // const string tag, BurstType* bst, bool use_barrier, int num_loop)
+            addTransactionAll(false, 0, b, input0_row, c, "BANK_TO_GRF_", &null_bst_, true,
+                              num_grf_);
+            addTransactionAll(false, 0, b, input1_row, c, "HMD", &null_bst_, true, num_grf_);
             addTransactionAll(true, 0, b, result_row, c, "GRF_TO_BANK", &null_bst_, true, num_grf_);
         }
     }

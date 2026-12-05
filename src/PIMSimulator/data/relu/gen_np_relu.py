@@ -1,10 +1,5 @@
 import numpy as np
 
-dim_test = 4
-dim_1ch = 16 * 8 * 8
-dim_4ch = 16 * 16 * 8 * 4
-dim_16ch = 16 * 8 * 8 * 16 * 48
-
 DIM_IN = 64 * 1024 * 2
 DIM_IN = 1024 * 1024
 

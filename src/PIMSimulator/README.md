@@ -96,6 +96,7 @@ ADDRESS_MAPPING_SCHEME=Scheme8
 |Arithmetic|MUL|multiplication |GRF|GRF, BANK|GRF, BANK, SRF|
 |Arithmetic|MAC|multiply-accumulate |GRF_B|GRF, BANK|GRF, BANK, SRF|
 |Arithmetic|MAD|multiply-and-add |GRF|GRF, BANK|GRF, BANK, SRF|
+|Quantum Arithmetic|HMD|hadamard |GRF_A, GRF_B|GRF, BANK, SRF|GRF, BANK, SRF|
 |Data|MOV|load or store data from register to bank|GRF, SRF|GRF, BANK||
 |Data|FILL|copy data from bank to register|GRF, BANK|GRF, BANK||
 |Control|NOP|do nothing||||

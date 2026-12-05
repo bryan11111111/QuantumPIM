@@ -65,6 +65,8 @@ class PIMAddrManager
         num_col_high_bits_ = num_col_bits_ - num_col_low_bits_;
         num_cols_per_bl_ = num_cols_ / getConfigParam(UINT, "BL");
 
+        // BL - burst length
+        
         address_mapping_scheme_ = PIMConfiguration::getAddressMappingScheme();
     }
 
@@ -90,6 +92,8 @@ enum class KernelType
     RELU,
     GEMV,
     MUL,
-    GEMVTREE
+    GEMVTREE,
+
+    HMD
 };
 #endif

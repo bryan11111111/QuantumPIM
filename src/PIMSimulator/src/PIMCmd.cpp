@@ -56,6 +56,7 @@ void PIMCmd::fromInt(uint32_t val)
         case PIMCmdType::ADD:
         case PIMCmdType::MUL:
         case PIMCmdType::MAC:
+        case PIMCmdType::HMD:
             dst_ = PIMOpdType(fromBit(val, 3, 25));
             src0_ = PIMOpdType(fromBit(val, 3, 22));
             src1_ = PIMOpdType(fromBit(val, 3, 19));
@@ -138,7 +139,16 @@ uint32_t PIMCmd::toInt() const
             val |= toBit(src0Idx_, 4, 4);
             val |= toBit(src1Idx_, 4, 0);
             break;
-
+    case PIMCmdType::HMD:
+    // todo: fix toInt for hmd gate (no dst)
+            val |= toBit(int(dst_), 3, 25);
+            val |= toBit(int(src0_), 3, 22);
+            val |= toBit(int(src1_), 3, 19);
+            val |= toBit(isAuto_, 1, 15);
+            val |= toBit(dstIdx_, 4, 8);
+            val |= toBit(src0Idx_, 4, 4);
+            val |= toBit(src1Idx_, 4, 0);
+            break;
         default:
             break;
     }
@@ -175,6 +185,7 @@ std::string PIMCmd::toStr() const
         case PIMCmdType::ADD:
         case PIMCmdType::MUL:
         case PIMCmdType::MAC:
+        case PIMCmdType::HMD:
             ss << opdToStr(dst_, dstIdx_) << ", ";
             ss << opdToStr(src0_, src0Idx_) << ", ";
             ss << opdToStr(src1_, src1Idx_);

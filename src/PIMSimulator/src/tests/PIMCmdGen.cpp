@@ -30,19 +30,16 @@ vector<PIMCmd> PIMCmdGen::getPIMCmds(KernelType ktype, int num_jump_to_be_taken,
             pim_kernel = make_unique<ActPIMKernel>(ktype);
             break;
         case KernelType::MUL:
-            pim_kernel = make_unique<EltwisePIMKernel>(ktype);
-            break;
         case KernelType::ADD:
+        case KernelType::HMD:
             pim_kernel = make_unique<EltwisePIMKernel>(ktype);
             break;
         case KernelType::GEMV:
-            pim_kernel = make_unique<GemvPIMKernel>(ktype);
-            break;
         case KernelType::GEMVTREE:
             pim_kernel = make_unique<GemvPIMKernel>(ktype);
             break;
         default:
-            throw invalid_argument("Invalid kernel type");
+            throw invalid_argument("Invalid kernel type 1");
     }
     return pim_kernel->generateKernel(num_jump_to_be_taken, num_jump_to_be_taken_odd_bank,
                                       num_jump_to_be_taken_even_bank);

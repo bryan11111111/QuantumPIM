@@ -25,6 +25,8 @@ unsigned PIMAddrManager::maskByBit(unsigned value, int start, int end)
 uint64_t PIMAddrManager::addrGen(unsigned chan, unsigned rank, unsigned bankgroup, unsigned bank,
                                  unsigned row, unsigned col)
 {
+    // generate an address
+    
     uint64_t addr = 0;
     if (address_mapping_scheme_ == Scheme8)
     {
@@ -57,6 +59,11 @@ uint64_t PIMAddrManager::addrGen(unsigned chan, unsigned rank, unsigned bankgrou
 uint64_t PIMAddrManager::addrGenSafe(unsigned chan, unsigned rank, unsigned bankgroup,
                                      unsigned bank, unsigned& row, unsigned& col)
 {
+    // diagonal movement
+    // think of it as:
+    // rise=1, run=-num_cols_per_bl_
+
+    // my interpretation: seek smallest column (under the number of columns per burst length) with the largest row
     while (col >= num_cols_per_bl_)
     {
         row++;

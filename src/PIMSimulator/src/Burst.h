@@ -330,12 +330,30 @@ union BurstType
         }
         return ret;
     }
+    BurstType operator-(const BurstType& rhs) const
+    {
+        BurstType ret;
+        for (int i = 0; i < 16; i++)
+        {
+            ret.fp16Data_[i] = fp16Data_[i] - rhs.fp16Data_[i];
+        }
+        return ret;
+    }
     BurstType operator*(const BurstType& rhs) const
     {
         BurstType ret;
         for (int i = 0; i < 16; i++)
         {
             ret.fp16Data_[i] = fp16Data_[i] * rhs.fp16Data_[i];
+        }
+        return ret;
+    }
+    BurstType operator*(float x) const
+    {
+        BurstType ret;
+        for (int i = 0; i < 16; i++)
+        {
+            ret.fp16Data_[i] = fp16Data_[i] * (fp16)x;
         }
         return ret;
     }

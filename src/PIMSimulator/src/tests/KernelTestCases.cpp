@@ -15,6 +15,8 @@
 #include "gtest/gtest.h"
 #include "tests/PIMKernel.h"
 
+#include <stdio.h>
+
 /*
  * PIMKernelTest:
  * functionality test for PIM Kernel function
@@ -127,10 +129,12 @@ TEST_F(PIMKernelFixture, add)
 TEST_F(PIMKernelFixture, relu)
 {
     shared_ptr<PIMKernel> kernel = make_pim_kernel();
+
+    uint32_t batch_size = 1;
     uint32_t output_dim = 1024 * 1024;
     uint32_t input_dim = output_dim;
 
-    DataDim *dim_data = new DataDim(KernelType::RELU, 1, output_dim, input_dim, true);
+    DataDim *dim_data = new DataDim(KernelType::RELU, batch_size, output_dim, input_dim, true);
     dim_data->printDim(KernelType::RELU);
 
     result_ = getResultPIM(KernelType::RELU, dim_data, kernel, result_);
@@ -140,5 +144,28 @@ TEST_F(PIMKernelFixture, relu)
     expectAccuracy(KernelType::RELU, dim_data->dimTobShape(output_dim), dim_data->output_npbst_);
 
     delete[] result_;
+    delete dim_data;
+}
+
+TEST_F(PIMKernelFixture, hmd)
+{
+    shared_ptr<PIMKernel> kernel = make_pim_kernel();
+
+    uint32_t batch_size = 1;
+    uint32_t output_dim = 1024 * 1024;
+    uint32_t input_dim = output_dim;
+
+    DataDim *dim_data = new DataDim(KernelType::HMD, batch_size, output_dim, input_dim, true);
+    dim_data->printDim(KernelType::HMD);
+
+    reduced_result_ = new BurstType[dim_data->dimTobShape(output_dim)];
+    result_ = getResultPIM(KernelType::HMD, dim_data, kernel, result_);
+
+    testStatsClear();
+    expectAccuracy(KernelType::HMD, output_dim, dim_data->output_npbst_,
+                   dim_data->getNumElementsPerBlocks());
+    
+    delete[] result_;
+    delete[] reduced_result_;
     delete dim_data;
 }

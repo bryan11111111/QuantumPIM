@@ -40,7 +40,10 @@ enum class PIMCmdType
     REV5,
     REV6,
     JUMP,
-    EXIT
+    EXIT,
+
+    // quantum slop
+    HMD,
 };
 
 enum class PIMOpdType
@@ -228,6 +231,8 @@ class PIMCmd
                 return "MAC";
             case PIMCmdType::MAD:
                 return "MAD";
+            case PIMCmdType::HMD:
+                return "HMD"; // i'd keep it abbreviated for output formatting reasons.
             default:
                 return "NOT_DEFINED";
         }

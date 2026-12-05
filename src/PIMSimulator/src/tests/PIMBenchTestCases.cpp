@@ -52,3 +52,11 @@ TEST_F(PIMBenchFixture, relu)
     executePIMKernel();
     expectPIMBench(2.0);
 }
+
+TEST_F(PIMBenchFixture, hmd)
+{
+    setPIMBenchTestCase(KernelType::HMD, 1024 * 1024, 1024 * 1024);
+    executeKernel();
+    executePIMKernel();
+    expectPIMBench(2.0);
+}

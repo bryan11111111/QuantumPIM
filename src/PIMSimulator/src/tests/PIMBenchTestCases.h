@@ -88,9 +88,13 @@ class PIMBenchTestCase
         {
             return string{"RELU"};
         }
+        else if (k == KernelType::HMD)
+        {
+            return string{"HMD"};
+        }
         else
         {
-            throw invalid_argument("Invalid kernel type");
+            throw invalid_argument("Invalid kernel type 2");
         }
     }
 
@@ -239,6 +243,53 @@ class ActPIMBenchTest : public PIMBenchTestCase
     unsigned result_row_;
 };
 
+class GtePIMBenchTest : public PIMBenchTestCase
+{
+  public:
+    GtePIMBenchTest(KernelType k, unsigned b, unsigned out, unsigned in)
+        : PIMBenchTestCase(k, b, out, in)
+    {
+        input_row0_ = 0;
+        input_row1_ = 128;
+        result_row_ = 256;
+    }
+
+    uint64_t measureCycle(bool is_pim_ = false)
+    {
+        uint64_t cycle = 0;
+        uint64_t starting_addr = 0;
+
+        if (is_pim_ == true)
+        {
+            kernel_->executeEltwise(dim_data_->output_npbst_.getTotalDim(), pimBankType::ALL_BANK,
+                                    kernel_type_, input_row0_, result_row_, input_row1_);
+            kernel_->runPIM();
+            cycle = kernel_->getCycle();
+        }
+        else
+        {
+            uint32_t input_data_size_in_byte =
+                dim_data_->getDataSize(dim_data_->input_dim_, dim_data_->batch_size_);
+            uint32_t input1_data_size_in_byte =
+                dim_data_->getDataSize(dim_data_->input_dim_, dim_data_->batch_size_);
+            uint32_t output_data_size_in_byte =
+                dim_data_->getDataSize(dim_data_->output_dim_, dim_data_->batch_size_);
+            starting_addr = genMemTraffic(mem_, false, input_data_size_in_byte, starting_addr);
+            starting_addr = genMemTraffic(mem_, false, input1_data_size_in_byte, starting_addr);
+            run(mem_, &cycle);
+            genMemTraffic(mem_, true, output_data_size_in_byte, starting_addr);  // result-vec
+            run(mem_, &cycle);
+        }
+        return cycle;
+    }
+
+  private:
+    // for PIM
+    unsigned input_row0_;
+    unsigned input_row1_;
+    unsigned result_row_;
+};
+
 class PIMBenchFixture : public testing::Test
 {
   public:
@@ -262,6 +313,9 @@ class PIMBenchFixture : public testing::Test
         {
             perfTest = new GemvPIMBenchTest(k, batch, out, in);
         }
+        else if (k == KernelType::HMD) {
+            perfTest = new EltPIMBenchTest(k, batch, out, in);
+        }
         else if (k == KernelType::MUL || k == KernelType::ADD)
         {
             perfTest = new EltPIMBenchTest(k, batch, out, in);
@@ -272,7 +326,7 @@ class PIMBenchFixture : public testing::Test
         }
         else
         {
-            throw invalid_argument("Invalid kernel type");
+            throw invalid_argument("Invalid kernel type 3");
         }
     }
 
